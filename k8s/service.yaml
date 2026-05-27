@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: raft-hs
+  labels:
+    app: raft-kv
+spec:
+  clusterIP: None # Headless service for stable DNS records per Pod
+  ports:
+    - port: 50051
+      name: grpc
+  selector:
+    app: raft-kv
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: raft-client
+  labels:
+    app: raft-kv
+spec:
+  type: NodePort # Exposes the KV store service externally
+  ports:
+    - port: 50051
+      targetPort: 50051
+      nodePort: 30051
+      name: grpc
+  selector:
+    app: raft-kv

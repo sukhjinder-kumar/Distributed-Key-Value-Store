@@ -1,0 +1,22 @@
+# Binaries
+server/main
+client/client
+
+# Persistent Storage & Raft States
+node-*-state.json
+node-*-state.json.tmp
+state.json
+*.tmp
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp

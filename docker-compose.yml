@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  node-0:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: raft-node-0
+    ports:
+      - "50051:50051"
+    volumes:
+      - raft-data-0:/data
+    command: >
+      --id=node-0
+      --port=50051
+      --storage-path=/data/state.json
+      --peers=node-0=node-0:50051,node-1=node-1:50052,node-2=node-2:50053
+    networks:
+      - raft-net
+
+  node-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: raft-node-1
+    ports:
+      - "50052:50052"
+    volumes:
+      - raft-data-1:/data
+    command: >
+      --id=node-1
+      --port=50052
+      --storage-path=/data/state.json
+      --peers=node-0=node-0:50051,node-1=node-1:50052,node-2=node-2:50053
+    networks:
+      - raft-net
+
+  node-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: raft-node-2
+    ports:
+      - "50053:50053"
+    volumes:
+      - raft-data-2:/data
+    command: >
+      --id=node-2
+      --port=50053
+      --storage-path=/data/state.json
+      --peers=node-0=node-0:50051,node-1=node-1:50052,node-2=node-2:50053
+    networks:
+      - raft-net
+
+volumes:
+  raft-data-0:
+  raft-data-1:
+  raft-data-2:
+
+networks:
+  raft-net:
+    driver: bridge

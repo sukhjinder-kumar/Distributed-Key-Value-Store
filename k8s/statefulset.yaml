@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: raft
+  labels:
+    app: raft-kv
+spec:
+  serviceName: "raft-hs"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: raft-kv
+  template:
+    metadata:
+      labels:
+        app: raft-kv
+    spec:
+      containers:
+        - name: raft-node
+          image: raft-kv-store:latest # Assumes image is built and imported locally
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 50051
+              name: grpc
+          env:
+            # Retrieve the pod name from the Kubernetes Downward API
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              # Parse the numeric suffix of the pod (e.g. raft-0 -> 0) to assign stable node IDs
+              INDEX=$(echo $$POD_NAME | awk -F'-' '{print $$2}')
+              NODE_ID="node-$$INDEX"
+              PORT=50051
+              STORAGE_PATH="/data/state.json"
+              
+              # Construct the stable peer network endpoints using Headless DNS domains
+              PEERS="node-0=raft-0.raft-hs.default.svc.cluster.local:50051,node-1=raft-1.raft-hs.default.svc.cluster.local:50051,node-2=raft-2.raft-hs.default.svc.cluster.local:50051"
+              
+              echo "[Bootstrap] Starting Raft Node: $$NODE_ID"
+              echo "[Bootstrap] Cluster Peers: $$PEERS"
+              
+              exec ./server \
+                --id=$$NODE_ID \
+                --port=$$PORT \
+                --storage-path=$$STORAGE_PATH \
+                --peers=$$PEERS
+          volumeMounts:
+            - name: raft-storage
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: raft-storage
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi
